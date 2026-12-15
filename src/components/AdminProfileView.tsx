@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { apiSendAccountOtp, apiVerifyAccountOtp } from '../services/libraryApi.ts';
 import type {
   AdminProfile,
@@ -38,6 +39,7 @@ export function AdminProfileView({
   const [otpVerified, setOtpVerified] = useState(false);
   const [newUsername, setNewUsername] = useState(profile.username);
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -194,13 +196,37 @@ export function AdminProfileView({
               placeholder="Username baru"
               className="h-9 px-3 border border-[#EEDCE2] rounded-xl"
             />
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Sandi baru (opsional)"
-              className="h-9 px-3 border border-[#EEDCE2] rounded-xl"
-            />
+            <div className="relative">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={
+                  isEn ? 'New password (optional)' : 'Sandi baru (opsional)'
+                }
+                className="w-full h-9 pl-3 pr-9 border border-[#EEDCE2] rounded-xl"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                aria-label={
+                  showNewPassword
+                    ? isEn
+                      ? 'Hide password'
+                      : 'Sembunyikan sandi'
+                    : isEn
+                      ? 'Show password'
+                      : 'Lihat sandi'
+                }
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#8C767F] hover:text-[#B5536E] cursor-pointer"
+              >
+                {showNewPassword ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
             <button
               type="button"
               onClick={async () => {

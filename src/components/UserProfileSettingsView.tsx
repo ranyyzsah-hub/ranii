@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { apiSendAccountOtp, apiVerifyAccountOtp } from '../services/libraryApi.ts';
 import type {
   AppLanguage,
@@ -185,7 +186,9 @@ export function UserSettingsView({
   const [otpVerified, setOtpVerified] = useState(false);
   const [newUsername, setNewUsername] = useState(profile.username);
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [deletePass, setDeletePass] = useState('');
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
 
   const isEn = prefs.language === 'en';
 
@@ -333,15 +336,37 @@ export function UserSettingsView({
               placeholder={isEn ? 'New username' : 'Username baru'}
               className="h-9 px-3 text-xs border border-[#EEDCE2] rounded-xl"
             />
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder={
-                isEn ? 'New password (optional)' : 'Sandi baru (opsional)'
-              }
-              className="h-9 px-3 text-xs border border-[#EEDCE2] rounded-xl"
-            />
+            <div className="relative">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={
+                  isEn ? 'New password (optional)' : 'Sandi baru (opsional)'
+                }
+                className="w-full h-9 pl-3 pr-9 text-xs border border-[#EEDCE2] rounded-xl"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                aria-label={
+                  showNewPassword
+                    ? isEn
+                      ? 'Hide password'
+                      : 'Sembunyikan sandi'
+                    : isEn
+                      ? 'Show password'
+                      : 'Lihat sandi'
+                }
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#8C767F] hover:text-[#B5536E] cursor-pointer"
+              >
+                {showNewPassword ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
             <button
               type="button"
               onClick={async () => {
@@ -368,13 +393,35 @@ export function UserSettingsView({
           {isEn ? 'Permanently Delete Account' : 'Hapus Akun Permanen'}
         </h3>
         <div className="flex gap-2">
-          <input
-            type="password"
-            value={deletePass}
-            onChange={(e) => setDeletePass(e.target.value)}
-            placeholder={isEn ? 'Confirm password' : 'Konfirmasi kata sandi'}
-            className="flex-1 h-9 px-3 text-xs bg-white border border-red-200 rounded-xl"
-          />
+          <div className="relative flex-1">
+            <input
+              type={showDeletePassword ? 'text' : 'password'}
+              value={deletePass}
+              onChange={(e) => setDeletePass(e.target.value)}
+              placeholder={isEn ? 'Confirm password' : 'Konfirmasi kata sandi'}
+              className="w-full h-9 pl-3 pr-9 text-xs bg-white border border-red-200 rounded-xl"
+            />
+            <button
+              type="button"
+              onClick={() => setShowDeletePassword((prev) => !prev)}
+              aria-label={
+                showDeletePassword
+                  ? isEn
+                    ? 'Hide password'
+                    : 'Sembunyikan sandi'
+                  : isEn
+                    ? 'Show password'
+                    : 'Lihat sandi'
+              }
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-red-400 hover:text-red-700 cursor-pointer"
+            >
+              {showDeletePassword ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
           <button
             type="button"
             onClick={async () => {

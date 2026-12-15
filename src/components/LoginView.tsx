@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Eye,
+  EyeOff,
   KeyRound,
   RefreshCw,
   ShieldCheck,
@@ -48,6 +50,7 @@ export function LoginView({
   const [identifier, setIdentifier] = useState(rememberedIdentifier);
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(Boolean(rememberedIdentifier));
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(noticeMessage);
@@ -57,18 +60,21 @@ export function LoginView({
   const [signupUsername, setSignupUsername] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   // Forgot Password
   const [forgotStep, setForgotStep] = useState<'verify' | 'reset'>('verify');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   // Admin Signup
   const [admName, setAdmName] = useState('');
   const [admEmail, setAdmEmail] = useState('');
   const [admUsername, setAdmUsername] = useState('');
   const [admPassword, setAdmPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [admTier, setAdmTier] = useState<AdminTier>('admin_konten');
   const [admInviteCode, setAdmInviteCode] = useState('');
   const [captchaQuestion, setCaptchaQuestion] = useState('');
@@ -104,7 +110,13 @@ export function LoginView({
       const res = await apiLogin(identifier, password);
       onAuthSuccess(res, rememberMe, identifier);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal masuk.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to sign in.'
+            : 'Gagal masuk.'
+      );
     } finally {
       setLoading(false);
     }
@@ -123,7 +135,13 @@ export function LoginView({
       });
       onAuthSuccess(res, true, signupUsername);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mendaftar.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Registration failed.'
+            : 'Gagal mendaftar.'
+      );
     } finally {
       setLoading(false);
     }
@@ -137,9 +155,19 @@ export function LoginView({
       const res = await apiForgotVerify(forgotIdentifier);
       setResetToken(res.resetToken);
       setForgotStep('reset');
-      setInfo(`Akun ditemukan: @${res.username}. Silakan buat kata sandi baru.`);
+      setInfo(
+        isEn
+          ? `Account found: @${res.username}. Please enter a new password.`
+          : `Akun ditemukan: @${res.username}. Silakan buat kata sandi baru.`
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Akun tidak ditemukan.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Account not found.'
+            : 'Akun tidak ditemukan.'
+      );
     } finally {
       setLoading(false);
     }
@@ -154,9 +182,19 @@ export function LoginView({
       setMode('login');
       setIdentifier(res.username);
       setForgotStep('verify');
-      setInfo('Kata sandi berhasil diperbarui. Silakan masuk.');
+      setInfo(
+        isEn
+          ? 'Password updated. Please sign in.'
+          : 'Kata sandi berhasil diperbarui. Silakan masuk.'
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengatur ulang sandi.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to reset password.'
+            : 'Gagal mengatur ulang sandi.'
+      );
     } finally {
       setLoading(false);
     }
@@ -168,9 +206,19 @@ export function LoginView({
       const res = await apiAdminSendOtp(admEmail);
       setOtpToken(res.otpToken);
       setOtpPreview(res.previewCode);
-      setInfo(`Kode OTP dikirim (preview dev: ${res.previewCode}).`);
+      setInfo(
+        isEn
+          ? `OTP code sent (dev preview: ${res.previewCode}).`
+          : `Kode OTP dikirim (preview dev: ${res.previewCode}).`
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengirim OTP.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to send OTP.'
+            : 'Gagal mengirim OTP.'
+      );
     }
   };
 
@@ -183,9 +231,19 @@ export function LoginView({
         otpToken,
       });
       setVerifiedEmailToken(res.verifiedEmailToken);
-      setInfo('Email admin berhasil diverifikasi.');
+      setInfo(
+        isEn
+          ? 'Admin email verified.'
+          : 'Email admin berhasil diverifikasi.'
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'OTP tidak valid.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Invalid OTP code.'
+            : 'OTP tidak valid.'
+      );
     }
   };
 
@@ -207,7 +265,13 @@ export function LoginView({
       });
       onAuthSuccess(res, true, admUsername);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mendaftar admin.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to register admin.'
+            : 'Gagal mendaftar admin.'
+      );
     } finally {
       setLoading(false);
     }
@@ -302,14 +366,45 @@ export function LoginView({
                 <label className="block text-xs font-semibold text-[#5C4951] mb-1">
                   {isEn ? 'Password' : 'Kata Sandi'}
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-11 px-3.5 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-11 pl-3.5 pr-11 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={
+                      showLoginPassword
+                        ? isEn
+                          ? 'Hide password'
+                          : 'Sembunyikan kata sandi'
+                        : isEn
+                          ? 'Show password'
+                          : 'Tampilkan kata sandi'
+                    }
+                    title={
+                      showLoginPassword
+                        ? isEn
+                          ? 'Hide password'
+                          : 'Sembunyikan sandi'
+                        : isEn
+                          ? 'Show password'
+                          : 'Lihat sandi'
+                    }
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#8C767F] hover:text-[#B5536E] hover:bg-[#FAF2F4] transition-colors cursor-pointer"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="flex items-center justify-between text-xs">
@@ -352,9 +447,29 @@ export function LoginView({
               <div className="pt-3 border-t border-[#F4EAEE] text-center space-y-2 text-xs text-[#6E5A62]">
                 <p className="text-[11px] text-[#8C767F]">
                   {isEn ? 'Quick demo:' : 'Demo cepat:'}{' '}
-                  <code className="font-mono">pemustaka / pemustaka</code>{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdentifier('pemustaka');
+                      setPassword('pemustaka');
+                      setError(null);
+                    }}
+                    className="font-mono underline decoration-dotted hover:text-[#B5536E] cursor-pointer"
+                  >
+                    pemustaka / pemustaka
+                  </button>{' '}
                   {isEn ? 'or' : 'atau'}{' '}
-                  <code className="font-mono">pustakawan / pustakawan</code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdentifier('pustakawan');
+                      setPassword('pustakawan');
+                      setError(null);
+                    }}
+                    className="font-mono underline decoration-dotted hover:text-[#B5536E] cursor-pointer"
+                  >
+                    pustakawan / pustakawan
+                  </button>
                 </p>
                 <div className="flex items-center justify-center gap-4 pt-1">
                   <button
@@ -415,18 +530,40 @@ export function LoginView({
                 placeholder={isEn ? 'Active Email' : 'Email aktif'}
                 className="w-full h-10 px-3 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
               />
-              <input
-                type="password"
-                required
-                value={signupPassword}
-                onChange={(e) => setSignupPassword(e.target.value)}
-                placeholder={
-                  isEn
-                    ? 'Password (min. 6 characters)'
-                    : 'Kata Sandi (min. 6 karakter)'
-                }
-                className="w-full h-10 px-3 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showSignupPassword ? 'text' : 'password'}
+                  required
+                  value={signupPassword}
+                  onChange={(e) => setSignupPassword(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'Password (min. 6 characters)'
+                      : 'Kata Sandi (min. 6 karakter)'
+                  }
+                  className="w-full h-10 pl-3 pr-10 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSignupPassword((prev) => !prev)}
+                  aria-label={
+                    showSignupPassword
+                      ? isEn
+                        ? 'Hide password'
+                        : 'Sembunyikan kata sandi'
+                      : isEn
+                        ? 'Show password'
+                        : 'Tampilkan kata sandi'
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#8C767F] hover:text-[#B5536E] hover:bg-[#FAF2F4] transition-colors cursor-pointer"
+                >
+                  {showSignupPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
               <button
                 type="submit"
                 disabled={loading}
@@ -482,18 +619,40 @@ export function LoginView({
                 </form>
               ) : (
                 <form onSubmit={handleForgotReset} className="space-y-3">
-                  <input
-                    type="password"
-                    required
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder={
-                      isEn
-                        ? 'New password (min. 6 chars)'
-                        : 'Kata sandi baru (min. 6 karakter)'
-                    }
-                    className="w-full h-10 px-3 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showForgotPassword ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? 'New password (min. 6 chars)'
+                          : 'Kata sandi baru (min. 6 karakter)'
+                      }
+                      className="w-full h-10 pl-3 pr-10 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword((prev) => !prev)}
+                      aria-label={
+                        showForgotPassword
+                          ? isEn
+                            ? 'Hide password'
+                            : 'Sembunyikan kata sandi'
+                          : isEn
+                            ? 'Show password'
+                            : 'Tampilkan kata sandi'
+                      }
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#8C767F] hover:text-[#B5536E] hover:bg-[#FAF2F4] transition-colors cursor-pointer"
+                    >
+                      {showForgotPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                   <button
                     type="submit"
                     disabled={loading}
@@ -589,18 +748,40 @@ export function LoginView({
                   <option value="super_admin">Super Admin</option>
                 </select>
               </div>
-              <input
-                type="password"
-                required
-                value={admPassword}
-                onChange={(e) => setAdmPassword(e.target.value)}
-                placeholder={
-                  isEn
-                    ? 'Password (min. 8 chars + number)'
-                    : 'Sandi (min. 8 karakter + angka)'
-                }
-                className="w-full h-9 px-3 text-sm rounded-xl border border-[#EEDCE2]"
-              />
+              <div className="relative">
+                <input
+                  type={showAdminPassword ? 'text' : 'password'}
+                  required
+                  value={admPassword}
+                  onChange={(e) => setAdmPassword(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'Password (min. 8 chars + number)'
+                      : 'Sandi (min. 8 karakter + angka)'
+                  }
+                  className="w-full h-9 pl-3 pr-10 text-sm rounded-xl border border-[#EEDCE2] focus:border-[#B5536E] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAdminPassword((prev) => !prev)}
+                  aria-label={
+                    showAdminPassword
+                      ? isEn
+                        ? 'Hide password'
+                        : 'Sembunyikan kata sandi'
+                      : isEn
+                        ? 'Show password'
+                        : 'Tampilkan kata sandi'
+                  }
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#8C767F] hover:text-[#B5536E] hover:bg-[#FAF2F4] transition-colors cursor-pointer"
+                >
+                  {showAdminPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
               <input
                 type="text"
                 required
