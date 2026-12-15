@@ -176,13 +176,32 @@ export function Sidebar({
       </nav>
 
       <div className="p-4 border-t border-[#F4EAEE] space-y-3">
-        <div className="px-2">
-          <p className="text-xs font-semibold text-[#2D2226] truncate">
-            {role === 'admin' ? adminProfile.name : userProfile.name}
-          </p>
-          <p className="text-[11px] text-[#8C767F] truncate">
-            @{role === 'admin' ? adminProfile.username : userProfile.username}
-          </p>
+        <div className="px-1 flex items-center gap-2.5">
+          {(role === 'admin' ? adminProfile.avatarUrl : userProfile.avatarUrl) ? (
+            <img
+              src={
+                role === 'admin' ? adminProfile.avatarUrl : userProfile.avatarUrl
+              }
+              alt={role === 'admin' ? adminProfile.name : userProfile.name}
+              className="w-9 h-9 rounded-full object-cover border border-[#EEDCE2] shrink-0"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-[#FAF2F4] border border-[#EEDCE2] text-[#B5536E] flex items-center justify-center font-serif text-xs font-bold shrink-0">
+              {(role === 'admin' ? adminProfile.name : userProfile.name)
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p) => p[0]?.toUpperCase() ?? '')
+                .join('')}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#2D2226] truncate">
+              {role === 'admin' ? adminProfile.name : userProfile.name}
+            </p>
+            <p className="text-[11px] text-[#8C767F] truncate">
+              @{role === 'admin' ? adminProfile.username : userProfile.username}
+            </p>
+          </div>
         </div>
         <button
           type="button"

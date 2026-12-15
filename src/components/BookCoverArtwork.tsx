@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import type { Book } from '../types/library.ts';
 
@@ -10,9 +10,14 @@ interface BookCoverArtworkProps {
 export function BookCoverArtwork({ book, className = '' }: BookCoverArtworkProps) {
   const [imgError, setImgError] = useState(false);
 
+  useEffect(() => {
+    setImgError(false);
+  }, [book.coverImage]);
+
   if (book.coverImage && !imgError) {
     return (
       <img
+        key={book.coverImage}
         src={book.coverImage}
         alt={`${book.title} — ${book.author}`}
         referrerPolicy="no-referrer"

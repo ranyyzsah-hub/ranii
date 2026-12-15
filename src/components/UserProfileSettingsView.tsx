@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import { Camera, Eye, EyeOff, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { apiSendAccountOtp, apiVerifyAccountOtp } from '../services/libraryApi.ts';
 import type {
   AppLanguage,
@@ -9,6 +9,7 @@ import type {
   UserNotificationSettings,
   UserProfile,
 } from '../types/library.ts';
+import { ImageCropModal, readFileAsDataUrl } from './ImageCropModal.tsx';
 
 interface UserProfileViewProps {
   language: AppLanguage;
@@ -41,41 +42,213 @@ export function UserProfileView({
   const [phone, setPhone] = useState(profile.phone);
   const [address, setAddress] = useState(profile.address);
   const [bio, setBio] = useState(profile.bio);
+  const [avatarUrl, setAvatarUrl] = useState<string>(profile.avatarUrl ?? '');
+  const [rawAvatarSource, setRawAvatarSource] = useState<string | null>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setName(profile.name);
+    setEmail(profile.email);
+    setPhone(profile.phone);
+    setAddress(profile.address);
+    setBio(profile.bio);
+    setAvatarUrl(profile.avatarUrl ?? '');
+  }, [profile]);
+
+  const handleSelectPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setRawAvatarSource(dataUrl);
+      setCropSrc(dataUrl);
+      setCropOpen(true);
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to read selected photo.'
+            : 'Gagal membaca berkas foto.'
+      );
+    }
+  };
+
+  const handleConfirmAvatar = async (croppedDataUrl: string) => {
+    setAvatarUrl(croppedDataUrl);
+    setCropOpen(false);
+    try {
+      await onSaveProfile({
+        name,
+        email,
+        phone,
+        address,
+        bio,
+        avatarUrl: croppedDataUrl,
+      });
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to save profile photo.'
+            : 'Gagal menyimpan foto profil.'
+      );
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarUrl('');
+    setRawAvatarSource(null);
+    try {
+      await onSaveProfile({
+        name,
+        email,
+        phone,
+        address,
+        bio,
+        avatarUrl: '',
+      });
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to remove profile photo.'
+            : 'Gagal menghapus foto profil.'
+      );
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await onSaveProfile({ name, email, phone, address, bio });
+      await onSaveProfile({ name, email, phone, address, bio, avatarUrl });
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan profil.');
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to save profile.'
+            : 'Gagal menyimpan profil.'
+      );
     }
   };
 
+  const initials = (name || profile.name || 'PN')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="bg-white border border-[#EEDCE2] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold text-[#B5536E]">
-            {profile.memberCode} · {profile.status.toUpperCase()}
-          </p>
-          <h3 className="font-serif text-xl font-bold text-[#2D2226]">
-            {profile.name}
-          </h3>
-          <p className="text-xs text-[#6E5A62]">@{profile.username}</p>
+      <div className="bg-white border border-[#EEDCE2] rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative shrink-0">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={profile.name}
+                  className="w-20 h-20 rounded-full object-cover border-2 border-[#EEDCE2] shadow-sm"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-full bg-[#FAF2F4] border-2 border-[#EEDCE2] text-[#B5536E] flex items-center justify-center font-serif text-xl font-bold">
+                  {initials}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label={isEn ? 'Upload profile photo' : 'Unggah foto profil'}
+                title={isEn ? 'Upload profile photo' : 'Unggah foto profil'}
+                className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#B5536E] hover:bg-[#9E435C] text-white flex items-center justify-center border-2 border-white shadow cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#B5536E]">
+                {profile.memberCode} · {profile.status.toUpperCase()}
+              </p>
+              <h3 className="font-serif text-xl font-bold text-[#2D2226] truncate">
+                {profile.name}
+              </h3>
+              <p className="text-xs text-[#6E5A62]">@{profile.username}</p>
+            </div>
+          </div>
+
+          <div className="flex gap-4 text-center">
+            <div>
+              <p className="text-lg font-bold tabular-nums">{totalLoansCount}</p>
+              <p className="text-[11px] text-[#8C767F]">
+                {isEn ? 'Loans' : 'Pinjaman'}
+              </p>
+            </div>
+            <div>
+              <p className="text-lg font-bold tabular-nums">{booksReadCount}</p>
+              <p className="text-[11px] text-[#8C767F]">
+                {isEn ? 'Books Read' : 'Dibaca'}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-4 text-center">
-          <div>
-            <p className="text-lg font-bold tabular-nums">{totalLoansCount}</p>
-            <p className="text-[11px] text-[#8C767F]">
-              {isEn ? 'Loans' : 'Pinjaman'}
-            </p>
-          </div>
-          <div>
-            <p className="text-lg font-bold tabular-nums">{booksReadCount}</p>
-            <p className="text-[11px] text-[#8C767F]">
-              {isEn ? 'Books Read' : 'Dibaca'}
-            </p>
-          </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/*"
+          onChange={handleSelectPhoto}
+          className="hidden"
+        />
+
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#F4EAEE] text-xs">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="px-3.5 py-1.5 rounded-xl bg-[#B5536E] hover:bg-[#9E435C] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>
+              {avatarUrl
+                ? isEn
+                  ? 'Change Photo'
+                  : 'Ganti Foto Profil'
+                : isEn
+                  ? 'Upload Profile Photo'
+                  : 'Upload Foto Profil'}
+            </span>
+          </button>
+
+          {avatarUrl && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setCropSrc(rawAvatarSource ?? avatarUrl);
+                  setCropOpen(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl border border-[#EEDCE2] bg-[#FAF2F4] hover:bg-[#F3E2E7] text-[#7D3148] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>
+                  {isEn ? 'Adjust Size & Crop' : 'Atur Ukuran & Posisi'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                className="px-3 py-1.5 rounded-xl border border-[#EEDCE2] text-red-600 hover:bg-red-50 font-medium inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Remove' : 'Hapus'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -145,6 +318,19 @@ export function UserProfileView({
           {isEn ? 'Save Profile' : 'Simpan Profil'}
         </button>
       </form>
+
+      <ImageCropModal
+        open={cropOpen}
+        language={language}
+        mode="avatar"
+        imageSrc={cropSrc}
+        onClose={() => setCropOpen(false)}
+        onReplaceSource={(nextSrc) => {
+          setRawAvatarSource(nextSrc);
+          setCropSrc(nextSrc);
+        }}
+        onConfirm={handleConfirmAvatar}
+      />
     </div>
   );
 }
